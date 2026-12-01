@@ -2,8 +2,7 @@
 target = "thumbv7em-none-eabihf"
 
 [target.'cfg(all(target_arch = "arm", target_os = "none"))']
-rustflags = 
-[
+rustflags = [
   "-C", "link-arg=-Tlink.x",
 ]
 

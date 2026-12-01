@@ -77,7 +77,7 @@ fn main() -> !
 
 
 /*  HARDWARE INITIALIZATION FUNCTIONS ----------------------------------------------------------------------------------------------------- */
-    // 1. Configure Power Supply (Direct SMPS) & Voltage Scaling (VOS0 for 600 MHz)
+    // 1. Configure Power Supply (Direct SMPS) & Voltage Scaling (VOS High for 600 MHz)
     fn init_power_and_vos0()
     {
         // 1.1 Select Direct SMPS mode (SDEN = 1, LDOEN = 0, BYPASS = 0)
@@ -89,16 +89,13 @@ fn main() -> !
             w.set_bypass(false);
         });
 
-        // 1.2 Wait until the active voltage scaling level stabilizes
-        while !PWR.csr2().read().actvosrdy() {}
-
-        // 1.3 Step up core voltage to VOS0 (required for SYSCLK > 400 MHz up to 600 MHz)
+        // 1.2 Step up core voltage to VOS High (required for SYSCLK > 400 MHz up to 600 MHz)
         PWR.csr4().modify(|w|
         {
-            w.set_vos(pwr_vals::Vos::VOS_HIGH);
+            w.set_vos(pwr_vals::Vos::HIGH);
         });
 
-        // 1.4 Wait until VOS0 regulator output is ready
+        // 1.3 Wait until VOS regulator output is ready
         while !PWR.csr4().read().vosrdy() {}
     }
 
@@ -120,40 +117,40 @@ fn main() -> !
         });
         while FLASH.acr().read().latency() != 7 {}
 
-        // 2.3 Configure PLL1 Source (24 MHz HSE) and Pre-divider (DIVM1 = 6 -> 4 MHz VCO input)
+        // 2.3 Configure PLL1 (index 0) Source (24 MHz HSE) and Pre-divider (DIV6 -> 4 MHz VCO input)
         RCC.pllckselr().modify(|w|
         {
             w.set_pllsrc(rcc_vals::Pllsrc::HSE);
-            w.set_divm1(6);
+            w.set_divm(0, rcc_vals::Pllm::DIV6);
         });
 
-        // 2.4 Configure PLL1 VCO range (Wide VCO, 4-8 MHz input) and enable P & Q outputs
+        // 2.4 Configure PLL1 (index 0) VCO range (Wide VCO, 4-8 MHz input) and enable P & Q outputs
         RCC.pllcfgr().modify(|w|
         {
-            w.set_pll1rge(rcc_vals::Pllrge::RANGE4);
-            w.set_pll1vcosel(rcc_vals::Pllvcosel::WIDE_VCO);
-            w.set_pll1pen(true);
-            w.set_pll1qen(true);
+            w.set_pllrge(0, rcc_vals::Pllrge::RANGE4);
+            w.set_pllvcosel(0, rcc_vals::Pllvcosel::WIDE_VCO);
+            w.set_divpen(0, true);
+            w.set_divqen(0, true);
         });
 
-        // 2.5 Configure PLL1 Multipliers & Dividers (Register stores Value - 1):
-        //     - VCO   = 4 MHz * 150 = 600 MHz  (DIVN1 = 149)
-        //     - PLL1P = 600 MHz / 1 = 600 MHz  (DIVP1 = 0)   -> SYSCLK
-        //     - PLL1Q = 600 MHz / 3 = 200 MHz  (DIVQ1 = 2)   -> Ready for XSPI1 Flash
-        RCC.pll1divr1().modify(|w|
+        // 2.5 Configure PLL1 (index 0) Multipliers & Dividers (Register stores Value - 1):
+        //     - VCO   = 4 MHz * 150 = 600 MHz  (PLLN = 149)
+        //     - PLL1P = 600 MHz / 1 = 600 MHz  (PLLP = 0)   -> SYSCLK
+        //     - PLL1Q = 600 MHz / 3 = 200 MHz  (PLLQ = 2)   -> Ready for XSPI1 Flash
+        RCC.plldivr(0).modify(|w|
         {
-            w.set_divn1(150 - 1);
-            w.set_divp1(1 - 1);
-            w.set_divq1(3 - 1);
-            w.set_divr1(1 - 1);
+            w.set_plln(rcc_vals::Plln::from_bits(150 - 1));
+            w.set_pllp(rcc_vals::Plldiv::from_bits(1 - 1));
+            w.set_pllq(rcc_vals::Plldiv::from_bits(3 - 1));
+            w.set_pllr(rcc_vals::Plldiv::from_bits(1 - 1));
         });
 
-        // 2.6 Enable PLL1 and wait for lock
+        // 2.6 Enable PLL1 (index 0) and wait for lock
         RCC.cr().modify(|w|
         {
-            w.set_pll1on(true);
+            w.set_pllon(0, true);
         });
-        while !RCC.cr().read().pll1rdy() {}
+        while !RCC.cr().read().pllrdy(0) {}
 
         // 2.7 Set Bus Matrix (AHB) and APB Prescalers BEFORE switching SYSCLK:
         //     - AHB (HCLK)      = 600 MHz / 2 = 300 MHz (Max allowed)
@@ -171,14 +168,13 @@ fn main() -> !
             w.set_ppre5(rcc_vals::Ppre::DIV2);
         });
 
-        // 2.8 Switch System Clock (SYSCLK) to PLL1 and verify switch completion
+        // 2.8 Switch System Clock (SYSCLK) to PLL1_P and verify switch completion
         RCC.cfgr().modify(|w|
         {
-            w.set_sw(rcc_vals::Sw::PLL1);
+            w.set_sw(rcc_vals::Sw::PLL1_P);
         });
-        while RCC.cfgr().read().sws() != rcc_vals::Sw::PLL1 {}
+        while RCC.cfgr().read().sws() != rcc_vals::Sw::PLL1_P {}
     }
-
     // 3. Configure GPIOD Pins for LD1 (PD10) and LD2 (PD13)
     fn init_leds()
     {
