@@ -42,7 +42,7 @@
 #[entry]
 fn main() -> !
 {
-    // 1. Initialize Direct SMPS Power & VOS0 Core Voltage
+    // 1. Initialize Internal LDO Power & VOS0 Core Voltage
     init_power_and_vos0();
 
     // 2. Lock 24 MHz HSE + PLL1 to 600 MHz
@@ -75,25 +75,29 @@ fn main() -> !
 
 
 /*  HARDWARE INITIALIZATION FUNCTIONS ----------------------------------------------------------------------------------------------------- */
-    // 1. Configure Power Supply (Direct SMPS) & Voltage Scaling (VOS High for 600 MHz)
+// 1. Configure Power Supply (Internal LDO) & Voltage Scaling (VOS High for 600 MHz)
     fn init_power_and_vos0()
     {
-        // 1.1 Select Direct SMPS mode (SDEN = 1, LDOEN = 0, BYPASS = 0)
+        // 1.1 Select Internal LDO mode (LDOEN = 1, SDEN = 0, BYPASS = 0)
         // Note: PWR_CSR2 supply bits are write-once until Power-On Reset (POR)
         PWR.csr2().modify(|w|
         {
-            w.set_sden(true);
-            w.set_ldoen(false);
+            w.set_sden(false);
+            w.set_ldoen(true);
             w.set_bypass(false);
         });
 
-        // 1.2 Step up core voltage to VOS High (required for SYSCLK > 400 MHz up to 600 MHz)
+        // 1.2 Wait until the selected power supply level is active and ready
+        // Required before modifying PWR_CSR4.VOS
+        while !PWR.sr1().read().actvosrdy() {}
+
+        // 1.3 Step up core voltage to VOS High (required for SYSCLK > 400 MHz up to 600 MHz)
         PWR.csr4().modify(|w|
         {
             w.set_vos(pwr_vals::Vos::HIGH);
         });
 
-        // 1.3 Wait until VOS regulator output is ready
+        // 1.4 Wait until VOS regulator output is ready
         while !PWR.csr4().read().vosrdy() {}
     }
 
