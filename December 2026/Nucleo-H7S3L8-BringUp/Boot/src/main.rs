@@ -12,6 +12,8 @@
 
     // 2. Cortex-M Core Imports
     use cortex_m::asm;
+    use cortex_m::peripheral::syst::SystClkSource;
+    use cortex_m::peripheral::SYST;
     use cortex_m_rt::entry;
 
     // 3. STM32H7S3L8 Peripheral Access Crate (PAC) Imports
@@ -29,9 +31,8 @@
     // System Core Frequency after PLL1 Lock (600 MHz)
     const SYSCLK_HZ             : u32 = 600_000_000;
 
-    // Approximate loop cycles for 500 ms delay at 600 MHz
-    const HALF_SECOND_CYCLES    : u32 = SYSCLK_HZ / 2;
-    // const HALF_SECOND_CYCLES    : u32 = 32_000_000; // For basic testing
+    // SysTick 1 ms reload value (Counter wraps every N + 1 cycles; max 24-bit value is 16_777_215)
+    const SYSTICK_RELOAD_1MS    : u32 = (SYSCLK_HZ / 1_000) - 1; // 599_999
 
     // Nucleo-H7S3L8 User LED Pin Indices on Port D
     const LD1_GREEN_PIN         : usize = 10; // PD10
@@ -43,20 +44,28 @@
 #[entry]
 fn main() -> !
 {
+    // 0. Take ownership of Cortex-M7 core peripherals (SCB, SYST, etc.)
+    let mut cp = cortex_m::Peripherals::take().unwrap();
 
+    // Optional 1-second startup escape hatch on default 64 MHz HSI
     asm::delay(64_000_000);
 
-    
-    // 1. Initialize Internal LDO Power & VOS0 Core Voltage
+    // 1. Enable Cortex-M7 Instruction Cache (invalidates cache + executes DSB/ISB internally)
+    cp.SCB.enable_icache();
+
+    // 2. Initialize Internal LDO Power & VOS High Core Voltage
     init_power_and_vos0();
 
-    // 2. Lock 24 MHz HSE + PLL1 to 600 MHz
+    // 3. Lock 24 MHz HSE + PLL1 to 600 MHz
     init_clocks_600mhz();
 
-    // 3. Initialize On-Board User LEDs (PD10 & PD13)
+    // 4. Configure SysTick for exact 1 ms hardware ticks (must run AFTER 600 MHz clock switch)
+    init_systick(&mut cp.SYST);
+
+    // 5. Initialize On-Board User LEDs (PD10 & PD13)
     init_leds();
 
-    // 4. Blink Loop (Alternating LD1 Green and LD2 Yellow at 600 MHz)
+    // 6. Blink Loop (Exact 500 ms alternating LD1 Green and LD2 Yellow)
     loop
     {
         // LD1 ON, LD2 OFF
@@ -65,7 +74,7 @@ fn main() -> !
             w.set_bs(LD1_GREEN_PIN, true);
             w.set_br(LD2_YELLOW_PIN, true);
         });
-        asm::delay(HALF_SECOND_CYCLES);
+        delay_ms(&mut cp.SYST, 500);
 
         // LD1 OFF, LD2 ON
         GPIOD.bsrr().write(|w|
@@ -73,7 +82,7 @@ fn main() -> !
             w.set_br(LD1_GREEN_PIN, true);
             w.set_bs(LD2_YELLOW_PIN, true);
         });
-        asm::delay(HALF_SECOND_CYCLES);
+        delay_ms(&mut cp.SYST, 500);
     }
 }
 /*  --------------------------------------------------------------------------------------------------------------------------------------- */
@@ -212,5 +221,27 @@ fn main() -> !
             w.set_ospeedr(LD1_GREEN_PIN, gpio_vals::Ospeedr::LOW_SPEED);
             w.set_ospeedr(LD2_YELLOW_PIN, gpio_vals::Ospeedr::LOW_SPEED);
         });
+    }
+
+    // 4. Configure Cortex-M7 SysTick Timer for 1 ms intervals at 600 MHz
+    fn init_systick(syst: &mut SYST)
+    {
+        syst.disable_counter();
+        syst.set_clock_source(SystClkSource::Core);
+        syst.set_reload(SYSTICK_RELOAD_1MS);
+        syst.clear_current();
+        syst.enable_counter();
+    }
+
+    // Blocking millisecond delay backed by SysTick hardware counter
+    fn delay_ms(syst: &mut SYST, ms: u32)
+    {
+        // Reset current counter & COUNTFLAG so the first tick is a full 1 ms
+        syst.clear_current();
+
+        for _ in 0..ms
+        {
+            while !syst.has_wrapped() {}
+        }
     }
 /*  --------------------------------------------------------------------------------------------------------------------------------------- */
