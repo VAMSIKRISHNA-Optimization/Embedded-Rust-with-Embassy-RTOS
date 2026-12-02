@@ -31,6 +31,7 @@
 
     // Approximate loop cycles for 500 ms delay at 600 MHz
     const HALF_SECOND_CYCLES    : u32 = SYSCLK_HZ / 2;
+    // const HALF_SECOND_CYCLES    : u32 = 32_000_000; // For basic testing
 
     // Nucleo-H7S3L8 User LED Pin Indices on Port D
     const LD1_GREEN_PIN         : usize = 10; // PD10
@@ -42,6 +43,10 @@
 #[entry]
 fn main() -> !
 {
+
+    asm::delay(64_000_000);
+
+    
     // 1. Initialize Internal LDO Power & VOS0 Core Voltage
     init_power_and_vos0();
 
