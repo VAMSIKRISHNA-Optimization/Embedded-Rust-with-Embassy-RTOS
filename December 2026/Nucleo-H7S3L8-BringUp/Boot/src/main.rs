@@ -18,31 +18,22 @@ mod jump_appli; // Jump to Application in external flash (VDDXSPI2 must be enabl
 
     // 2. Cortex-M Core Imports
     use cortex_m::asm;
-    use cortex_m::peripheral::syst::SystClkSource;
-    use cortex_m::peripheral::SYST;
     use cortex_m_rt::entry;
 
     // 3. STM32H7S3L8 Peripheral Access Crate (PAC) Imports
-    use stm32_metapac::{FLASH, GPIOD, PWR, RCC};
-        // 3.1 GPIO Register Value Enums
-        use stm32_metapac::gpio::vals as gpio_vals;
-        // 3.2 PWR Register Value Enums
-        use stm32_metapac::pwr::vals as pwr_vals;
-        // 3.3 RCC Register Value Enums
-        use stm32_metapac::rcc::vals as rcc_vals;
+    use stm32_metapac::GPIOD;
+    
+    // 4. Local Module Imports
+    use crate::hw_init::{init_power_and_vos0, init_clocks_600mhz, init_systick, init_leds, delay_ms};
+
 /*  --------------------------------------------------------------------------------------------------------------------------------------- */
 
 
 /*  CONSTANTS & CLOCK PARAMETERS ---------------------------------------------------------------------------------------------------------- */
-    // System Core Frequency after PLL1 Lock (600 MHz)
-    const SYSCLK_HZ             : u32 = 600_000_000;
-
-    // SysTick 1 ms reload value (Counter wraps every N + 1 cycles; max 24-bit value is 16_777_215)
-    const SYSTICK_RELOAD_1MS    : u32 = (SYSCLK_HZ / 1_000) - 1; // 599_999
-
     // Nucleo-H7S3L8 User LED Pin Indices on Port D
     const LD1_GREEN_PIN         : usize = 10; // PD10
     const LD2_YELLOW_PIN        : usize = 13; // PD13
+    // const LD3_RED_PIN           : usize = 15; // PD15
 /*  --------------------------------------------------------------------------------------------------------------------------------------- */
 
  
@@ -71,24 +62,53 @@ fn main() -> !
     // 5. Initialize On-Board User LEDs (PD10 & PD13)
     init_leds();
 
-    // 6. Blink Loop (Exact 500 ms alternating LD1 Green and LD2 Yellow)
+    // 6. Initialize XSPI2 and Verify Macronix MX25UW25645G JEDEC ID [0xC2, 0x81, 0x39]
+    xspi2::init_xspi2();
+    let jedec_id = core::hint::black_box(xspi2::read_jedec_id());
+
+    if jedec_id == [0x00, 0x00, 0x00] || jedec_id == [0xFF, 0xFF, 0xFF] 
+    {
+        // // Flash did not respond at all -> turn LD3 (Red) solid ON
+        // ld3_red.set_high();
+        'FAIL:loop { }
+    }
+    let xspi_ok  = jedec_id == xspi2::EXPECTED_JEDEC_ID;
+
+    // 7. Diagnostic Blink Loop
+    //    - PASS ([0xC2, 0x81, 0x39]): LD1 Green blinks slowly (500 ms)
+    //    - FAIL (Mismatch):           LD2 Yellow blinks rapidly (100 ms)
     loop
     {
-        // LD1 ON, LD2 OFF
-        GPIOD.bsrr().write(|w|
+        if xspi_ok
         {
-            w.set_bs(LD1_GREEN_PIN, true);
-            w.set_br(LD2_YELLOW_PIN, true);
-        });
-        delay_ms(&mut cp.SYST, 500);
+            GPIOD.bsrr().write(|w|
+            {
+                w.set_bs(LD1_GREEN_PIN, true);
+                w.set_br(LD2_YELLOW_PIN, true);
+            });
+            delay_ms(&mut cp.SYST, 500);
 
-        // LD1 OFF, LD2 ON
-        GPIOD.bsrr().write(|w|
+            GPIOD.bsrr().write(|w|
+            {
+                w.set_br(LD1_GREEN_PIN, true);
+            });
+            delay_ms(&mut cp.SYST, 500);
+        }
+        else
         {
-            w.set_br(LD1_GREEN_PIN, true);
-            w.set_bs(LD2_YELLOW_PIN, true);
-        });
-        delay_ms(&mut cp.SYST, 500);
+            GPIOD.bsrr().write(|w|
+            {
+                w.set_bs(LD2_YELLOW_PIN, true);
+                w.set_br(LD1_GREEN_PIN, true);
+            });
+            delay_ms(&mut cp.SYST, 100);
+
+            GPIOD.bsrr().write(|w|
+            {
+                w.set_br(LD2_YELLOW_PIN, true);
+            });
+            delay_ms(&mut cp.SYST, 100);
+        }
     }
 }
 /*  --------------------------------------------------------------------------------------------------------------------------------------- */

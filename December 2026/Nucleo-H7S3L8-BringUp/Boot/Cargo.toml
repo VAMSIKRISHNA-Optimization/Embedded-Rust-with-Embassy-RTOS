@@ -6,8 +6,8 @@ edition = "2024"
 [dependencies]
 cortex-m      = { version = "0.7.7", features = ["inline-asm", "critical-section-single-core"] }
 cortex-m-rt   = "0.7.5"
-stm32-metapac = { version = "16.0.0", features = ["stm32h7s3l8", "pac"] }
 panic-halt    = "1.0.0"
+stm32-metapac = { version = "21.0.0", features = ["stm32h7s3l8", "rt"] }
 
 [[bin]]
 name  = "BOOT_Nucleo-H7S3L8-BringUp"

@@ -1,6 +1,37 @@
+/*  IMPORTS ------------------------------------------------------------------------------------------------------------------------------- */
+    // 2. Cortex-M Core Imports
+    use cortex_m::peripheral::syst::SystClkSource;
+    use cortex_m::peripheral::SYST;
+
+    // 3. STM32H7S3L8 Peripheral Access Crate (PAC) Imports
+    use stm32_metapac::{FLASH, GPIOD, PWR, RCC};
+        // 3.1 GPIO Register Value Enums
+        use stm32_metapac::gpio::vals as gpio_vals;
+        // 3.2 PWR Register Value Enums
+        use stm32_metapac::pwr::vals as pwr_vals;
+        // 3.3 RCC Register Value Enums
+        use stm32_metapac::rcc::vals as rcc_vals;
+/*  --------------------------------------------------------------------------------------------------------------------------------------- */
+
+
+
+/*  CONSTANTS & CLOCK PARAMETERS ---------------------------------------------------------------------------------------------------------- */
+    // System Core Frequency after PLL1 Lock (600 MHz)
+    const SYSCLK_HZ             : u32 = 600_000_000;
+
+    // SysTick 1 ms reload value (Counter wraps every N + 1 cycles; max 24-bit value is 16_777_215)
+    const SYSTICK_RELOAD_1MS    : u32 = (SYSCLK_HZ / 1_000) - 1; // 599_999
+
+    // Nucleo-H7S3L8 User LED Pin Indices on Port D
+    const LD1_GREEN_PIN         : usize = 10; // PD10
+    const LD2_YELLOW_PIN        : usize = 13; // PD13
+/*  --------------------------------------------------------------------------------------------------------------------------------------- */
+
+ 
+
 /*  HARDWARE INITIALIZATION FUNCTIONS ----------------------------------------------------------------------------------------------------- */
 // 1. Configure Power Supply (Internal LDO) & Voltage Scaling (VOS High for 600 MHz)
-    fn init_power_and_vos0()
+    pub fn init_power_and_vos0()
     {
         // 1.1 Select Internal LDO mode (LDOEN = 1, SDEN = 0, BYPASS = 0)
         // Note: PWR_CSR2 supply bits are write-once until Power-On Reset (POR)
@@ -26,7 +57,7 @@
     }
 
     // 2. Configure 24 MHz HSE + PLL1 for 600 MHz SYSCLK and 300 MHz AHB
-    fn init_clocks_600mhz()
+    pub fn init_clocks_600mhz()
     {
         // 2.1 Enable external 24 MHz HSE crystal oscillator (X2 on Nucleo-H7S3L8)
         RCC.cr().modify(|w|
@@ -103,7 +134,7 @@
     }
     
     // 3. Configure GPIOD Pins for LD1 (PD10) and LD2 (PD13)
-    fn init_leds()
+    pub fn init_leds()
     {
         // 3.1 Enable GPIOD peripheral clock on AHB4
         RCC.ahb4enr().modify(|w|
@@ -134,7 +165,7 @@
     }
 
     // 4. Configure Cortex-M7 SysTick Timer for 1 ms intervals at 600 MHz
-    fn init_systick(syst: &mut SYST)
+    pub fn init_systick(syst: &mut SYST)
     {
         syst.disable_counter();
         syst.set_clock_source(SystClkSource::Core);
@@ -144,7 +175,7 @@
     }
 
     // Blocking millisecond delay backed by SysTick hardware counter
-    fn delay_ms(syst: &mut SYST, ms: u32)
+    pub fn delay_ms(syst: &mut SYST, ms: u32)
     {
         // Reset current counter & COUNTFLAG so the first tick is a full 1 ms
         syst.clear_current();

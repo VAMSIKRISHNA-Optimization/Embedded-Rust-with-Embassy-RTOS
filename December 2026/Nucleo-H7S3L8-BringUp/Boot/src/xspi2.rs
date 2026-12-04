@@ -29,7 +29,7 @@ pub fn init_xspi2()
 
     RCC.ahb5enr().modify(|w|
     {
-        w.set_xspimen(true);
+        w.0 |= 1 << 14; // XSPIMEN: Enable XSPI I/O Manager peripheral clock
         w.set_xspi2en(true);
     });
     let _ = RCC.ahb5enr().read();
@@ -117,14 +117,13 @@ pub fn read_jedec_id() -> [u8; 3]
     //    - ABMODE = 0b000 (no alternate bytes)
     //    - DMODE  = 0b001 (1-line data)
     XSPI2.ccr().write(|w|
-    {
-        w.set_imode(xspi_vals::Imode::from_bits(0b001));
-        w.set_isize(xspi_vals::Isize::from_bits(0b00));
-        w.set_admode(xspi_vals::Admode::from_bits(0b000));
-        w.set_abmode(xspi_vals::Abmode::from_bits(0b000));
-        w.set_dmode(xspi_vals::Dmode::from_bits(0b001));
-    });
-
+        {
+            w.set_imode(xspi_vals::CcrImode::from_bits(0b001));
+            w.set_isize(xspi_vals::CcrIsize::from_bits(0b00));
+            w.set_admode(xspi_vals::CcrAdmode::from_bits(0b000));
+            w.set_abmode(xspi_vals::CcrAbmode::from_bits(0b000));
+            w.set_dmode(xspi_vals::CcrDmode::from_bits(0b001));
+        });
     // 6. Writing IR triggers the transaction immediately (since ADMODE = 0)
     XSPI2.ir().write(|w| w.set_instruction(0x9F));
 
