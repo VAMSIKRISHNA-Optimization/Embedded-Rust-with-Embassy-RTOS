@@ -63,7 +63,7 @@ fn main() -> !
     init_leds();
 
     // 6. Initialize XSPI2 and Verify Macronix MX25UW25645G JEDEC ID [0xC2, 0x81, 0x39]
-    xspi2::init_xspi2();
+    xspi2::init_xspi2(&mut cp.SYST);
     let jedec_id = core::hint::black_box(xspi2::read_jedec_id());
 
     if jedec_id == [0x00, 0x00, 0x00] || jedec_id == [0xFF, 0xFF, 0xFF] 
