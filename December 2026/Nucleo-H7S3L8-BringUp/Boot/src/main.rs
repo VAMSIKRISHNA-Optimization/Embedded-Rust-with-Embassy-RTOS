@@ -63,16 +63,15 @@ fn main() -> !
     init_leds();
 
     // 6. Initialize XSPI2 and Verify Macronix MX25UW25645G JEDEC ID [0xC2, 0x81, 0x39]
-    xspi2::init_xspi2(&mut cp.SYST);
-    let jedec_id = core::hint::black_box(xspi2::read_jedec_id());
+        // Stage 1: Bring up XSPI2 and verify 1-bit JEDEC ID
+        xspi2::init_xspi2(&mut cp.SYST);
+        let jedec_id = core::hint::black_box(xspi2::read_jedec_id());
+        let stage1_ok = jedec_id == xspi2::EXPECTED_JEDEC_ID;
 
-    if jedec_id == [0x00, 0x00, 0x00] || jedec_id == [0xFF, 0xFF, 0xFF] 
-    {
-        // // Flash did not respond at all -> turn LD3 (Red) solid ON
-        // ld3_red.set_high();
-        'FAIL:loop { }
-    }
-    let xspi_ok  = jedec_id == xspi2::EXPECTED_JEDEC_ID;
+        // Stage 2: Switch to 8-bit Octal DTR at 75 MHz and verify Octal DTR JEDEC ID
+        xspi2::enable_octal_dtr_mode(&mut cp.SYST);
+        let octal_id = core::hint::black_box(xspi2::read_jedec_id_octal_dtr());
+        let xspi_ok = stage1_ok && (octal_id == xspi2::EXPECTED_OCTAL_DTR_JEDEC_ID);
 
     // 7. Diagnostic Blink Loop
     //    - PASS ([0xC2, 0x81, 0x39]): LD1 Green blinks slowly (500 ms)
