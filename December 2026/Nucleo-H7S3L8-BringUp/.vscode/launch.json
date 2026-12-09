@@ -1,0 +1,23 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "type": "probe-rs-debug",
+      "request": "launch",
+      "name": "Debug STM32H7S3L8 Bootloader",
+      "cwd": "${workspaceFolder}/Boot",
+      "chip": "STM32H7S3L8",
+      "flashingConfig": {
+        "flashingEnabled": true,
+        "resetAfterFlashing": true,
+        "haltAfterReset": true
+      },
+      "coreConfigs": [
+        {
+          "coreIndex": 0,
+          "programBinary": "target/thumbv7em-none-eabihf/debug/BOOT_Nucleo-H7S3L8-BringUp"
+        }
+      ]
+    }
+  ]
+}

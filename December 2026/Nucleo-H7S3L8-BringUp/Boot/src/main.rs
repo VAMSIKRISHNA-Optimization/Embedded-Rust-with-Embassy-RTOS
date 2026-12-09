@@ -74,20 +74,20 @@ fn main() -> !
         let octal_id = core::hint::black_box(xspi2::read_jedec_id_octal_dtr());
         let xspi_ok = stage1_ok && (octal_id == xspi2::EXPECTED_OCTAL_DTR_JEDEC_ID);
 
-        // Stage 3: Enter Memory-Mapped Mode, configure MPU, and jump once (BEFORE loop)
-        if xspi_ok
-        {
-            xspi2::enable_memory_mapped_mode();
-            MPU::configure_mpu_for_xspi2(&mut cp.MPU);
+        // // Stage 3: Enter Memory-Mapped Mode, configure MPU, and jump once (BEFORE loop)
+        // if xspi_ok
+        // {
+        //     xspi2::enable_memory_mapped_mode();
+        //     MPU::configure_mpu_for_xspi2(&mut cp.MPU);
 
-            let first_word: u32 = core::hint::black_box(unsafe {
-                core::ptr::read_volatile(xspi2::XSPI2_MEM_BASE as *const u32)
-            });
-            let _ = first_word;
+        //     let first_word: u32 = core::hint::black_box(unsafe {
+        //         core::ptr::read_volatile(xspi2::XSPI2_MEM_BASE as *const u32)
+        //     });
+        //     let _ = first_word;
 
-            // Only returns if external flash is empty/invalid
-            jump_appli::try_jump_to_app(&mut cp.SYST, &mut cp.SCB, &mut cp.CPUID);
-        }
+        //     // Only returns if external flash is empty/invalid
+        //     jump_appli::try_jump_to_app(&mut cp.SYST, &mut cp.SCB, &mut cp.CPUID);
+        // }
 
     // 7. Diagnostic Blink Loop (reached only if XSPI failed or no valid app is at 0x7000_0000)
     loop
