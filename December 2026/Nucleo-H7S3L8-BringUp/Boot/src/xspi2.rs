@@ -6,6 +6,9 @@ use stm32_metapac::xspi::vals as xspi_vals;
 
 use crate::delay_ms;
 
+/// External XSPI2 flash base address in STM32H7S3 memory map (32 MB: 0x7000_0000 .. 0x71FF_FFFF)
+pub const XSPI2_MEM_BASE: u32 = 0x7000_0000;
+
 // Expected 1-bit SPI JEDEC ID for Macronix MX25UW25645G (Manufacturer, Memory Type, Density = 32 MB)
 pub const EXPECTED_JEDEC_ID: [u8; 3] = [0xC2, 0x81, 0x39];
 
@@ -354,4 +357,47 @@ pub fn read_jedec_id_octal_dtr() -> [u8; 6]
     while XSPI2.sr().read().busy() {}
 
     id
+}
+
+
+/// Stage 3: Switch XSPI2 into Memory-Mapped Mode (XIP) using Macronix 8DTRD (0xEE11).
+/// After this call, reading 0x7000_0000..0x71FF_FFFF transparently fetches from external flash.
+pub fn enable_memory_mapped_mode()
+{
+    while XSPI2.sr().read().busy() {}
+    XSPI2.fcr().write(|w|
+    {
+        w.set_ctcf(true);
+        w.set_ctef(true);
+    });
+
+    // 1. Configure read timing and frame format while FMODE = 0b00
+    XSPI2.cr().modify(|w| w.set_fmode(xspi_vals::Fmode::from_bits(0b00)));
+
+    XSPI2.tcr().write(|w|
+    {
+        w.set_dcyc(OCTAL_DTR_DUMMY_CYCLES); // 20 dummy cycles (matches CR2[0x300] = 0x00)
+        w.0 |= XSPI_TCR_DHQC;               // 1/4-cycle output hold for DTR
+    });
+
+    XSPI2.ccr().write(|w|
+    {
+        w.set_imode(xspi_vals::CcrImode::from_bits(0b100));   // 8-line instruction
+        w.set_isize(xspi_vals::CcrIsize::from_bits(0b01));    // 16-bit instruction
+        w.set_admode(xspi_vals::CcrAdmode::from_bits(0b100)); // 8-line address
+        w.set_adsize(xspi_vals::CcrAdsize::from_bits(0b11));  // 32-bit address
+        w.set_abmode(xspi_vals::CcrAbmode::from_bits(0b000)); // No alternate bytes
+        w.set_dmode(xspi_vals::CcrDmode::from_bits(0b100));   // 8-line data
+        w.0 |= XSPI_CCR_IDTR | XSPI_CCR_ADDTR | XSPI_CCR_DDTR | XSPI_CCR_DQSE;
+    });
+
+    // 2. Load Macronix 8-I/O DTR Read opcode (0xEE11)
+    XSPI2.ir().write(|w| w.set_instruction(0xEE11));
+
+    // 3. Enter Memory-Mapped Mode (FMODE = 0b11)
+    XSPI2.cr().modify(|w| w.set_fmode(xspi_vals::Fmode::from_bits(0b11)));
+
+    // 4. Flush CPU pipeline so subsequent reads/fetches from 0x7000_0000 see the mapped flash
+    cortex_m::asm::dsb();
+    cortex_m::asm::isb();
 }

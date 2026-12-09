@@ -8,6 +8,7 @@
 /*  MODULES ------------------------------------------------------------------------------------------------------------------------------- */
 mod hw_init;    // Hardware initialization routines (clocks, power, GPIO, SysTick)
 mod xspi2;      // XSPI2 peripheral initialization routines (Port N AF9 pins, VDDXSPI2 power isolation)
+mod MPU;        // Configure MPU Region 0 for 32 MB XSPI2 Flash at 0x7000_0000
 mod jump_appli; // Jump to Application in external flash (VDDXSPI2 must be enabled first)
 /*  --------------------------------------------------------------------------------------------------------------------------------------- */
 
@@ -73,37 +74,44 @@ fn main() -> !
         let octal_id = core::hint::black_box(xspi2::read_jedec_id_octal_dtr());
         let xspi_ok = stage1_ok && (octal_id == xspi2::EXPECTED_OCTAL_DTR_JEDEC_ID);
 
-    // 7. Diagnostic Blink Loop
-    //    - PASS ([0xC2, 0x81, 0x39]): LD1 Green blinks slowly (500 ms)
-    //    - FAIL (Mismatch):           LD2 Yellow blinks rapidly (100 ms)
+        // Stage 3: Enter Memory-Mapped Mode, configure MPU, and jump once (BEFORE loop)
+        if xspi_ok
+        {
+            xspi2::enable_memory_mapped_mode();
+            MPU::configure_mpu_for_xspi2(&mut cp.MPU);
+
+            let first_word: u32 = core::hint::black_box(unsafe {
+                core::ptr::read_volatile(xspi2::XSPI2_MEM_BASE as *const u32)
+            });
+            let _ = first_word;
+
+            // Only returns if external flash is empty/invalid
+            jump_appli::try_jump_to_app(&mut cp.SYST, &mut cp.SCB, &mut cp.CPUID);
+        }
+
+    // 7. Diagnostic Blink Loop (reached only if XSPI failed or no valid app is at 0x7000_0000)
     loop
     {
         if xspi_ok
         {
-            GPIOD.bsrr().write(|w|
-            {
+            GPIOD.bsrr().write(|w| {
                 w.set_bs(LD1_GREEN_PIN, true);
                 w.set_br(LD2_YELLOW_PIN, true);
             });
             delay_ms(&mut cp.SYST, 500);
-
-            GPIOD.bsrr().write(|w|
-            {
+            GPIOD.bsrr().write(|w| {
                 w.set_br(LD1_GREEN_PIN, true);
             });
             delay_ms(&mut cp.SYST, 500);
         }
         else
         {
-            GPIOD.bsrr().write(|w|
-            {
+            GPIOD.bsrr().write(|w| {
                 w.set_bs(LD2_YELLOW_PIN, true);
                 w.set_br(LD1_GREEN_PIN, true);
             });
             delay_ms(&mut cp.SYST, 100);
-
-            GPIOD.bsrr().write(|w|
-            {
+            GPIOD.bsrr().write(|w| {
                 w.set_br(LD2_YELLOW_PIN, true);
             });
             delay_ms(&mut cp.SYST, 100);
