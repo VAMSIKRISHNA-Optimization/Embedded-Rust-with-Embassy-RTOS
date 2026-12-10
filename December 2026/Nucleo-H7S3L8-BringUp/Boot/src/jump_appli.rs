@@ -1,21 +1,32 @@
 const APPLI_BASE_ADDR: u32 = 0x7000_0000;
 use crate::xspi2;
 use cortex_m::peripheral::SYST;
+use core::fmt::Write;
+
 
 /// Validate vector table at 0x7000_0000 and jump to the external application.
 /// Returns `false` if external flash does not contain a valid ARM Cortex-M application.
+#[inline(never)]
 pub fn try_jump_to_app
 (
     syst: &mut SYST,
     scb: &mut cortex_m::peripheral::SCB,
     cpuid: &mut cortex_m::peripheral::CPUID,
+    log: &mut impl Write
 ) -> bool
 {
     let app_base = xspi2::XSPI2_MEM_BASE;
 
     // Read the first two 32-bit words from external flash directly over Memory-Mapped XSPI2
-    let app_msp   = unsafe { core::ptr::read_volatile(app_base as *const u32) };
-    let app_reset = unsafe { core::ptr::read_volatile((app_base + 4) as *const u32) };
+    let app_msp   = core::hint::black_box(unsafe { core::ptr::read_volatile(app_base as *const u32) });
+    let app_reset = core::hint::black_box(unsafe { core::ptr::read_volatile((app_base + 4) as *const u32) });
+    // cortex_m::asm::bkpt();
+    
+    let _ = writeln!(log, "App MSP      : 0x{:08X}", app_msp);
+    crate::uart3::flush();
+    let _ = writeln!(log, "App Reset    : 0x{:08X}", app_reset);
+    crate::uart3::flush();
+
 
     // Sanity-check vector table so blank/erased flash (0xFFFF_FFFF) won't cause a HardFault:
     //   - Initial SP must point inside STM32H7S3 SRAM (DTCM 0x200x_xxxx or AXI SRAM 0x240x_xxxx)
@@ -61,7 +72,7 @@ pub fn try_jump_to_app
 pub unsafe fn jump_to_application(scb: &mut cortex_m::peripheral::SCB, syst: &mut cortex_m::peripheral::SYST) -> !
 {
     // Read the application's initial stack pointer and reset handler from its vector table
-    let app_msp = unsafe { core::ptr::read_volatile(APPLI_BASE_ADDR as *const u32) };
+    let app_msp   = unsafe { core::ptr::read_volatile(APPLI_BASE_ADDR as *const u32) };
     let app_reset = unsafe { core::ptr::read_volatile((APPLI_BASE_ADDR + 4) as *const u32) };
 
     // Disable interrupts and stop SysTick before handover

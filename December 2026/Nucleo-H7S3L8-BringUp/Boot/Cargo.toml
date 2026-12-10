@@ -15,8 +15,11 @@ test  = false
 bench = false
 
 [profile.dev]
-opt-level = "z"
+opt-level = 0
 debug     = 2
+
+[profile.dev.package."*"]
+opt-level = "z"
 
 [profile.release]
 opt-level     = "s"
