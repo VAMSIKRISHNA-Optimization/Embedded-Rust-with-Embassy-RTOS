@@ -1,0 +1,11 @@
+C:\Users\dell\Documents\Embedded Rust LOCAL\December 2026\Nucleo-H7S3L8-BringUp\Application\target\thumbv7em-none-eabihf\debug\deps\sdio_host-df582b3268c34d79.d: C:\Users\dell\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\sdio-host-0.9.0\src\lib.rs C:\Users\dell\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\sdio-host-0.9.0\src\common_cmd.rs C:\Users\dell\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\sdio-host-0.9.0\src\sd_cmd.rs C:\Users\dell\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\sdio-host-0.9.0\src\emmc_cmd.rs C:\Users\dell\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\sdio-host-0.9.0\src\common.rs C:\Users\dell\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\sdio-host-0.9.0\src\sd.rs C:\Users\dell\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\sdio-host-0.9.0\src\emmc.rs
+
+C:\Users\dell\Documents\Embedded Rust LOCAL\December 2026\Nucleo-H7S3L8-BringUp\Application\target\thumbv7em-none-eabihf\debug\deps\libsdio_host-df582b3268c34d79.rmeta: C:\Users\dell\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\sdio-host-0.9.0\src\lib.rs C:\Users\dell\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\sdio-host-0.9.0\src\common_cmd.rs C:\Users\dell\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\sdio-host-0.9.0\src\sd_cmd.rs C:\Users\dell\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\sdio-host-0.9.0\src\emmc_cmd.rs C:\Users\dell\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\sdio-host-0.9.0\src\common.rs C:\Users\dell\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\sdio-host-0.9.0\src\sd.rs C:\Users\dell\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\sdio-host-0.9.0\src\emmc.rs
+
+C:\Users\dell\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\sdio-host-0.9.0\src\lib.rs:
+C:\Users\dell\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\sdio-host-0.9.0\src\common_cmd.rs:
+C:\Users\dell\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\sdio-host-0.9.0\src\sd_cmd.rs:
+C:\Users\dell\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\sdio-host-0.9.0\src\emmc_cmd.rs:
+C:\Users\dell\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\sdio-host-0.9.0\src\common.rs:
+C:\Users\dell\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\sdio-host-0.9.0\src\sd.rs:
+C:\Users\dell\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\sdio-host-0.9.0\src\emmc.rs:
