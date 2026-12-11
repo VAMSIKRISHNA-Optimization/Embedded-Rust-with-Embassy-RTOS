@@ -14,7 +14,7 @@ cortex-m-rt     = "0.7.5"
 panic-halt      = "1.0.0"
 
 embassy-executor = { version = "0.10.0", features = ["platform-cortex-m", "executor-thread"] }
-embassy-stm32    = { version = "0.6.0", features = ["stm32h7s3l8", "time-driver-any"] }
+embassy-stm32    = { version = "0.6.0", features = ["stm32h7s3l8", "time-driver-any", "unstable-pac"] }
 embassy-time     = { version = "0.5.1", features = ["tick-hz-32_768"] }
 embassy-sync     = "0.8.0"
 
