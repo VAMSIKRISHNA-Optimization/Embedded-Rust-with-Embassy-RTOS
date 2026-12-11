@@ -144,7 +144,8 @@ async fn main(spawner: Spawner)
         config.rcc.hsi = Some(HSIPrescaler::DIV1);
 
         // NUCLEO-H7S3L8 24 MHz HSE crystal (use HseMode::Bypass if Boot sets HSEBYP)
-        config.rcc.hse = Some(Hse {
+        config.rcc.hse = Some(Hse 
+        {
             freq: Hertz(24_000_000),
             mode: HseMode::Oscillator,
         });
@@ -179,8 +180,8 @@ async fn main(spawner: Spawner)
 
     // ST-LINK VCP: USART3 TX on PD8 at 115200 8N1 (blocking to avoid D-Cache DMA issues)
     let mut uart_cfg    = UartConfig::default();
-    uart_cfg.baudrate   = 115_200;
-    let uart_tx         = UartTx::new_blocking(p.USART3, p.PD8, uart_cfg).unwrap();
+    uart_cfg.baudrate           = 115_200;
+    let uart_tx = UartTx::new_blocking(p.USART3, p.PD8, uart_cfg).unwrap();
 
     // Spawn all 4 tasks
     spawner.spawn(uart_logger_task(uart_tx).unwrap());
